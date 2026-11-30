@@ -74,6 +74,18 @@ myCvRouter.put('/', validate({ body: z.object({ cv: cvSchema }) }), async (req, 
 
 export const publicCvRouter = Router();
 
+// El CV de una persona por su id: lo usa quien busca un técnico desde su
+// ficha. Solo si el perfil es público, igual que el enlace por slug.
+publicCvRouter.get('/by-user/:id', async (req, res) => {
+  const row = await one(
+    `SELECT c.slug, c.data FROM cvs c JOIN users u ON u.id = c.user_id
+     WHERE c.user_id = @id AND u.is_profile_public`,
+    { id: req.params.id },
+  );
+  if (!row) throw notFound('Esta persona todavía no publicó su hoja de vida.');
+  res.json({ slug: row.slug, cv: parseJson(row.data, null) });
+});
+
 publicCvRouter.get('/:slug', async (req, res) => {
   const row = await one(
     `SELECT c.slug, c.data FROM cvs c JOIN users u ON u.id = c.user_id
