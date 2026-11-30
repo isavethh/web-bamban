@@ -166,7 +166,13 @@ describe('hoja de vida', () => {
     const pub = await api().get('/api/cvs/maria-jose-pena').expect(200);
     assert.equal(pub.body.cv.fullName, 'María José Peña');
 
+    // Quien contrata lo abre desde la ficha de la persona, por su id.
+    const byUser = await api().get(`/api/cvs/by-user/${a.user.id}`).expect(200);
+    assert.equal(byUser.body.cv.headline, 'Contadora');
+    await api().get('/api/cvs/by-user/no-existe').expect(404);
+
     await api().patch('/api/me').set(a.auth).send({ isProfilePublic: false }).expect(200);
     await api().get('/api/cvs/maria-jose-pena').expect(404);
+    await api().get(`/api/cvs/by-user/${a.user.id}`).expect(404);
   });
 });
