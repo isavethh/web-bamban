@@ -48,6 +48,7 @@ flutter run -d chrome --dart-define=API_URL=http://localhost:3000/api
 | `JWT_EXPIRES_IN`                 | Vigencia de la sesión (`7d` por defecto).                                                                       |
 | `CORS_ORIGINS`                   | Orígenes del frontend separados por comas.                                                                      |
 | `DEMO_LOGIN_ENABLED`             | Habilita los botones «Probar como…» (cuentas demo sin contraseña conocida).                                     |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Si están, el seed crea la cuenta del panel de gestión (rol `admin`, privada).                                   |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Búsqueda con IA. Sin clave, responde sugerencias genéricas.                                                     |
 
 La configuración se valida al arrancar: si falta algo, el proceso termina con un

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { one, query, sql, transaction } from '../pool.js';
-import { hashPassword } from '../../lib/security.js';
+import { hashPassword, verifyPassword } from '../../lib/security.js';
 import { newId } from '../../lib/text.js';
 import * as users from '../../modules/users/users.repo.js';
 import * as opps from '../../modules/opportunities/opportunities.repo.js';
@@ -329,4 +329,39 @@ export async function seedDemo({ log = console.log } = {}) {
 
   log(`seed demo: ${JSON.stringify(counts)}`);
   return counts;
+}
+
+/**
+ * Crea la cuenta del panel de gestión, o la pone al día si ya existe: rol
+ * `admin`, perfil privado y la contraseña indicada. Si alguien registró antes
+ * ese correo, la cuenta pasa a ser de gestión con la contraseña nueva, así
+ * que quien la registró pierde el acceso.
+ */
+export async function ensureAdmin({ email, password, name }, { log = console.log } = {}) {
+  if (!email || !password) return null;
+  const current = await users.findByEmail(email);
+  if (!current) {
+    const id = newId();
+    await users.insertUser({
+      id,
+      email,
+      passwordHash: await hashPassword(password),
+      role: 'admin',
+      name,
+      isProfilePublic: false,
+    });
+    log('cuenta de gestión creada');
+    return id;
+  }
+  const samePassword = await verifyPassword(password, current.password_hash);
+  if (current.role !== 'admin' || current.is_profile_public || !samePassword) {
+    await query(
+      `UPDATE users SET role = 'admin', is_profile_public = FALSE, password_hash = @hash,
+         updated_at = now()
+       WHERE id = @id`,
+      { id: current.id, hash: samePassword ? current.password_hash : await hashPassword(password) },
+    );
+    log('cuenta de gestión actualizada');
+  }
+  return current.id;
 }

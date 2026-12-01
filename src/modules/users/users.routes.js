@@ -46,6 +46,7 @@ authRouter.post('/register', authLimiter, validate({ body: s.registerBody }), as
       );
     }
   });
+  await repo.touchLogin(id);
   res.status(201).json(session(await repo.findById(id)));
 });
 
@@ -56,6 +57,7 @@ authRouter.post('/login', authLimiter, validate({ body: s.loginBody }), async (r
   if (!row || !(await verifyPassword(password, row.password_hash))) {
     throw unauthorized('Correo o contraseña incorrectos.');
   }
+  await repo.touchLogin(row.id);
   res.json(session(row));
 });
 
@@ -72,6 +74,7 @@ meRouter.use(requireAuth('user'));
 meRouter.get('/', async (req, res) => {
   const row = await repo.findById(req.auth.id);
   if (!row) throw unauthorized('Tu cuenta ya no existe.');
+  await repo.touchSeen(row.id);
   res.json(repo.toProfile(row));
 });
 
@@ -104,6 +107,8 @@ profilesRouter.get('/', validate({ query: s.listProfilesQuery }), async (req, re
 
 profilesRouter.get('/:id', async (req, res) => {
   const row = await repo.findById(req.params.id);
-  if (!row || !row.is_profile_public) throw notFound('Perfil no encontrado.');
+  if (!row || !row.is_profile_public || row.role === 'admin') {
+    throw notFound('Perfil no encontrado.');
+  }
   res.json(repo.toProfile(row, { includePrivate: false }));
 });

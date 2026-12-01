@@ -27,6 +27,7 @@ import {
 import { postsRouter } from './modules/community/community.routes.js';
 import { directoryRouter } from './modules/directory/directory.routes.js';
 import { aiRouter, legacyAiRouter } from './modules/ai/ai.routes.js';
+import { adminRouter, professionsRouter } from './modules/admin/admin.routes.js';
 
 export function createApp() {
   const app = express();
@@ -81,6 +82,8 @@ export function createApp() {
   api.use('/explore', exploreRouter);
   api.use('/posts', postsRouter);
   api.use('/directory', directoryRouter);
+  api.use('/professions', professionsRouter);
+  api.use('/admin', adminRouter);
   api.use('/ai', aiRouter);
   api.use('/openai', legacyAiRouter);
   app.use('/api', api);
