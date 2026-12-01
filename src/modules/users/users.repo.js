@@ -144,10 +144,26 @@ export const updatePassword = (id, passwordHash) =>
     passwordHash,
   });
 
+/** Anota un ingreso (para el panel de gestión: quién usa la plataforma). */
+export const touchLogin = (id) =>
+  query(
+    `UPDATE users SET login_count = login_count + 1, last_login_at = now(), last_seen_at = now()
+     WHERE id = @id`,
+    { id },
+  );
+
+/** Última vez que abrió la app; como mucho una escritura cada 5 minutos. */
+export const touchSeen = (id) =>
+  query(
+    `UPDATE users SET last_seen_at = now()
+     WHERE id = @id AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')`,
+    { id },
+  );
+
 export const listPublic = (role) =>
   rows(
     `${USER_SELECT}
-     WHERE u.is_profile_public AND (@role IS NULL OR u.role = @role)
+     WHERE u.is_profile_public AND u.role <> 'admin' AND (@role IS NULL OR u.role = @role)
      ORDER BY u.rating DESC NULLS LAST, u.name`,
     { role: [sql.Text, role ?? null] },
   );

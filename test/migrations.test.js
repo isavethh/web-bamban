@@ -34,7 +34,7 @@ test('el esquema rechaza JSON inválido y roles desconocidos', async () => {
       [role, details],
     );
   await assert.rejects(insert('seeker', '{no es json'));
-  await assert.rejects(insert('admin', '{}'));
+  await assert.rejects(insert('superusuario', '{}'));
 });
 
 test('compile convierte @nombre en parámetros numerados y fija tipos', () => {
