@@ -114,7 +114,11 @@ const parseXml = (files, name) => {
 };
 const root = (doc) => doc.find((n) => tagOf(n) !== '?xml');
 
-export function importWorkbook(buffer, sourceName = 'workbook.xlsx') {
+/**
+ * Lee todas las hojas del .xlsx: `[{ name, rows: [{ r, values: { A: '...', ... } }] }]`.
+ * Los valores llegan como texto limpio (sin espacios de más ni entidades HTML).
+ */
+export function readSheets(buffer) {
   const files = unzipSync(new Uint8Array(buffer));
   const shared = files['xl/sharedStrings.xml']
     ? childrenNamed(root(parseXml(files, 'xl/sharedStrings.xml')), 'si').map(textOf)
@@ -128,23 +132,11 @@ export function importWorkbook(buffer, sourceName = 'workbook.xlsx') {
   const workbook = root(parseXml(files, 'xl/workbook.xml'));
   const sheets = childrenNamed(firstNamed(children(workbook), 'sheets'), 'sheet');
 
-  const entries = [];
-  const seen = new Set();
-  const sheetCounts = {};
-  let duplicates = 0;
-
-  for (const sheet of sheets) {
-    const { name } = attrs(sheet);
-    const dept = department(name);
-    if (!dept) continue; // Portada e índices, sin empresas.
+  return sheets.map((sheet) => {
     let target = relations[attrs(sheet)['r:id']].replace(/^\/+/, '');
     if (!target.startsWith('xl/')) target = `xl/${target}`;
     const sheetData = firstNamed(children(root(parseXml(files, target))), 'sheetData');
-    const rows = sheetData ? childrenNamed(sheetData, 'row') : [];
-
-    const headers = {};
-    let count = 0;
-    for (const row of rows) {
+    const rows = (sheetData ? childrenNamed(sheetData, 'row') : []).map((row) => {
       const values = {};
       for (const cell of childrenNamed(row, 'c')) {
         const { r, t } = attrs(cell);
@@ -156,7 +148,25 @@ export function importWorkbook(buffer, sourceName = 'workbook.xlsx') {
         else text = v ? textOf(v) : '';
         values[col] = clean(text ?? '');
       }
+      return { r: Number(attrs(row).r), values };
+    });
+    return { name: attrs(sheet).name, rows };
+  });
+}
 
+export function importWorkbook(buffer, sourceName = 'workbook.xlsx') {
+  const entries = [];
+  const seen = new Set();
+  const sheetCounts = {};
+  let duplicates = 0;
+
+  for (const { name, rows } of readSheets(buffer)) {
+    const dept = department(name);
+    if (!dept) continue; // Portada e índices, sin empresas.
+
+    const headers = {};
+    let count = 0;
+    for (const { r, values } of rows) {
       if (Object.values(values).some((v) => normalize(v).includes('RAZON SOCIAL'))) {
         for (const [col, value] of Object.entries(values)) {
           const label = normalize(value);
@@ -186,7 +196,7 @@ export function importWorkbook(buffer, sourceName = 'workbook.xlsx') {
       seen.add(keyText);
       record.id = `labor_${createHash('sha256').update(keyText, 'utf8').digest('hex').slice(0, 20)}`;
       record.sourceSheet = name;
-      record.sourceRow = Number(attrs(row).r);
+      record.sourceRow = r;
       entries.push(record);
       count++;
     }
