@@ -1,0 +1,29 @@
+# Mantiene despiertos el servidor y la base de datos.
+#
+# Supabase (plan gratuito) pausa el proyecto tras 7 días sin uso, y Render
+# apaga el servidor tras 15 minutos sin visitas. Si pasan días sin que nadie
+# use la app, la base se pausa y el servidor ya no arranca. Cada dos días esta
+# tarea llama a /health, que despierta el servidor y hace una consulta a la
+# base. Si falla, la ejecución queda en rojo y GitHub avisa por correo.
+name: mantener activo
+
+on:
+  schedule:
+    - cron: '0 13 */2 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Despertar API y base de datos
+        run: |
+          for i in $(seq 1 8); do
+            code=$(curl -s -m 60 -o body.txt -w '%{http_code}' https://web-bamban.onrender.com/health || true)
+            echo "intento $i: HTTP $code $(cat body.txt 2>/dev/null)"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::error::La API no responde o la base de datos está pausada. Revisa Supabase (Restore project) y Render."
+          exit 1
