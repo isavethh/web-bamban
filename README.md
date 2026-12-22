@@ -31,6 +31,21 @@ En esta carpeta conviene arrancar sin `--watch` si el proyecto está dentro de O
 (`node --env-file=.env src/server.js`): la sincronización toca los archivos y reinicia
 el servidor a mitad de las peticiones.
 
+### Listas de egresados
+
+`npm run graduates:import -- --file "data/<lista>.xlsx"` crea un perfil de profesional o
+técnico por fila (correo, nombre, edad, celular, especialidad e ítem). Las columnas se
+reconocen por su encabezado, así que sirven listas de otras promociones con el mismo
+formato. Las opciones `--institution` y `--year` describen la formación, y `--dry-run`
+solo muestra el resumen.
+
+- Las cuentas quedan **por activar**: nadie conoce su contraseña. La persona se
+  registra en la app con ese mismo correo como profesional o técnico, y el registro le
+  entrega el perfil ya cargado. Solo funciona si nadie entró antes a esa cuenta.
+- Los menores de 18 años quedan con el perfil privado.
+- Volver a correrlo no duplica a nadie: se saltan los correos que ya existen.
+- Los Excel con datos personales no se suben al repositorio (ver `.gitignore`).
+
 La app Flutter se apunta a esta API al compilar:
 
 ```bash

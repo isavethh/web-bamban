@@ -72,10 +72,10 @@ export async function insertUser(user, executor) {
   await query(
     `INSERT INTO users (id, email, password_hash, role, name, phone, city, department, province,
        photo, career, specialty, summary, company_name, tax_id, is_employer_verified,
-       is_profile_public, rating, details, is_demo)
+       is_profile_public, rating, details, is_demo, claimable, source)
      VALUES (@id, @email, @passwordHash, @role, @name, @phone, @city, @department, @province,
        @photo, @career, @specialty, @summary, @companyName, @taxId, @verified,
-       @isPublic, @rating, @details, @isDemo)`,
+       @isPublic, @rating, @details, @isDemo, @claimable, @source)`,
     {
       id: user.id,
       email: user.email,
@@ -97,6 +97,8 @@ export async function insertUser(user, executor) {
       rating: [sql.Numeric, user.rating ?? null],
       details: [sql.Text, JSON.stringify(pickDetails(user))],
       isDemo: [sql.Bool, Boolean(user.isDemo)],
+      claimable: [sql.Bool, Boolean(user.claimable)],
+      source: [sql.Text, user.source ?? null],
     },
     executor,
   );
@@ -143,6 +145,31 @@ export const updatePassword = (id, passwordHash) =>
     id,
     passwordHash,
   });
+
+/**
+ * Activa una cuenta cargada desde una lista (egresados): le pone la contraseña
+ * que eligió la persona y completa los datos que la lista no traía. Solo si
+ * nadie entró nunca a esa cuenta. Devuelve false si ya no se puede activar.
+ */
+export async function claimAccount(id, passwordHash, fill = {}) {
+  const row = await one(
+    `UPDATE users SET password_hash = @passwordHash, claimable = FALSE,
+       phone = COALESCE(phone, @phone), city = COALESCE(city, @city),
+       province = COALESCE(province, @province), photo = COALESCE(photo, @photo),
+       updated_at = now()
+     WHERE id = @id AND claimable AND login_count = 0
+     RETURNING id`,
+    {
+      id,
+      passwordHash,
+      phone: [sql.Text, fill.phoneIntl ?? null],
+      city: [sql.Text, fill.city ?? null],
+      province: [sql.Text, fill.province ?? null],
+      photo: [sql.Text, fill.photoBase64 ?? null],
+    },
+  );
+  return Boolean(row);
+}
 
 /** Anota un ingreso (para el panel de gestión: quién usa la plataforma). */
 export const touchLogin = (id) =>

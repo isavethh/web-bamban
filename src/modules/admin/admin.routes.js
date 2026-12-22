@@ -101,6 +101,9 @@ function toSummary(r) {
     isProfilePublic: Boolean(r.is_profile_public),
     isEmployerVerified: Boolean(r.is_employer_verified),
     isDemo: Boolean(r.is_demo),
+    // Cargada desde una lista (egresados) y todavía sin activar.
+    isPendingClaim: Boolean(r.claimable),
+    source: r.source ?? null,
     hasPhoto: Boolean(r.photo),
     businessSector: r.business_sector ?? null,
     businessType: r.business_type ?? null,

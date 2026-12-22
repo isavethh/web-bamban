@@ -4,3 +4,7 @@ node_modules/
 !.env.example
 coverage/
 *.log
+
+# Listas de egresados: datos personales (correos, celulares, edades). Nunca al repo.
+data/DATOS DE ESTUDIANTES*
+data/*EGRESADOS*

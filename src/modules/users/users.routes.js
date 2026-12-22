@@ -25,7 +25,25 @@ export const authRouter = Router();
 
 authRouter.post('/register', authLimiter, validate({ body: s.registerBody }), async (req, res) => {
   const { password, businessSector, businessType, ...data } = req.valid.body;
-  if (await repo.findByEmail(data.email)) throw conflict('El correo ya está registrado.');
+  const existing = await repo.findByEmail(data.email);
+  if (existing) {
+    // Cuenta precargada (lista de egresados) que nadie activó: es de quien se
+    // registra con ese correo. Se conserva lo cargado; el formulario completa.
+    if (!existing.claimable || existing.login_count > 0) {
+      throw conflict('El correo ya está registrado.');
+    }
+    if (existing.role !== data.role) {
+      throw conflict(
+        'Ya tienes un perfil preparado como profesional o técnico. Regístrate con ese tipo de cuenta para activarlo.',
+      );
+    }
+    if (!(await repo.claimAccount(existing.id, await hashPassword(password), data))) {
+      throw conflict('El correo ya está registrado.');
+    }
+    await repo.touchLogin(existing.id);
+    res.status(201).json(session(await repo.findById(existing.id)));
+    return;
+  }
   const id = newId();
   const passwordHash = await hashPassword(password);
   await transaction(async (tx) => {

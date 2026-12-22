@@ -14,6 +14,7 @@
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js",
     "db:seed": "node --env-file-if-exists=.env scripts/seed.js",
     "directory:import": "node --env-file-if-exists=.env scripts/import-directory.js",
+    "graduates:import": "node --env-file-if-exists=.env scripts/import-graduates.js",
     "test": "node --env-file-if-exists=.env.test --test --test-concurrency=1 \"test/**/*.test.js\"",
     "lint": "eslint .",
     "format": "prettier --write .",
